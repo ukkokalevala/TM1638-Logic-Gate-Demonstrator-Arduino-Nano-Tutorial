@@ -50,6 +50,3 @@ Code and library:
 
 ErriezTM1638 library: https://github.com/Erriez/ErriezTM1638
 
-Full sketch included in the video — paste it into the Arduino IDE and upload.
-
-If this tutorial helped you, subscribe and turn on notifications for more hands-on electronics builds. Drop a comment with the logic gate you'd like to see added next — NAND, NOR, or a full quiz mode!
