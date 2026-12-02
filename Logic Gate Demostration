@@ -1,0 +1,77 @@
+#include <ErriezTM1638.h>
+
+#define TM1638_CLK_PIN 2
+#define TM1638_DIO_PIN 3
+#define TM1638_STB_PIN 4
+
+TM1638 tm(TM1638_CLK_PIN, TM1638_DIO_PIN, TM1638_STB_PIN);
+
+uint8_t gateMode = 0;
+bool A_state = false;
+bool B_state = false;
+uint32_t prevKeys = 0;
+
+const uint8_t btnNibble[8] = {0, 2, 4, 6, 1, 3, 5, 7};
+
+bool btn(uint32_t keys, uint8_t n) {
+  return (keys >> (btnNibble[n - 1] * 4)) & 1;
+}
+
+void showGateName() {
+  tm.clear();
+  if (gateMode == 0) {
+    tm.writeData(0x00, 0x77); tm.writeData(0x02, 0x54); tm.writeData(0x04, 0x5E);
+  } else if (gateMode == 1) {
+    tm.writeData(0x00, 0x3F); tm.writeData(0x02, 0x50);
+  } else {
+    tm.writeData(0x00, 0x76); tm.writeData(0x02, 0x3F); tm.writeData(0x04, 0x50);
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  tm.begin();
+  tm.setBrightness(3);
+  showGateName();
+  Serial.println("Logic gate demo ready (toggle mode)");
+}
+
+void loop() {
+  uint32_t keys = tm.getKeys();
+
+  // S8 cycles gate type (on press edge)
+  if (btn(keys, 8) && !btn(prevKeys, 8)) {
+    gateMode = (gateMode + 1) % 3;
+    showGateName();
+    Serial.print("Gate: ");
+    Serial.println(gateMode == 0 ? "AND" : gateMode == 1 ? "OR" : "XOR");
+    delay(200);
+  }
+
+  // S1 toggles A on press edge
+  if (btn(keys, 1) && !btn(prevKeys, 1)) {
+    A_state = !A_state;
+  }
+  // S2 toggles B on press edge
+  if (btn(keys, 2) && !btn(prevKeys, 2)) {
+    B_state = !B_state;
+  }
+
+  bool Y = false;
+  switch (gateMode) {
+    case 0: Y = A_state && B_state; break;
+    case 1: Y = A_state || B_state; break;
+    case 2: Y = A_state != B_state; break;
+  }
+
+  tm.writeData(0x01, A_state ? 0xFF : 0x00);
+  tm.writeData(0x03, B_state ? 0xFF : 0x00);
+  tm.writeData(0x05, Y ? 0xFF : 0x00);
+
+  Serial.print("A="); Serial.print(A_state);
+  Serial.print(" B="); Serial.print(B_state);
+  Serial.print(" Y="); Serial.println(Y);
+
+  prevKeys = keys;
+  delay(20);
+}
