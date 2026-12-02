@@ -1,0 +1,38 @@
+#include <ErriezTM1638.h>
+
+#define TM1638_CLK_PIN 2
+#define TM1638_DIO_PIN 3
+#define TM1638_STB_PIN 4
+
+TM1638 tm(TM1638_CLK_PIN, TM1638_DIO_PIN, TM1638_STB_PIN);
+
+uint32_t lastKeys = 0;
+
+// Physical button label -> nibble index
+// S1->0, S2->2, S3->4, S4->6, S5->1, S6->3, S7->5, S8->7
+const uint8_t btnNibble[8] = {0, 2, 4, 6, 1, 3, 5, 7};
+
+void setup() {
+  Serial.begin(115200);
+  tm.begin();
+  tm.clear();
+  tm.setBrightness(3);
+  Serial.println("TM1638 ready");
+}
+
+void loop() {
+  uint32_t keys = tm.getKeys();
+
+  // Print only when the key state changes AND something is pressed
+  if (keys != lastKeys && keys != 0) {
+    for (int i = 0; i < 8; i++) {
+      if ((keys >> (btnNibble[i] * 4)) & 1) {
+        Serial.print("S");
+        Serial.println(i + 1);
+      }
+    }
+  }
+  lastKeys = keys;
+
+  delay(10); // small debounce / reduce polling rate
+}
